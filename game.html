@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Basketball Shootout</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="page">
+      <div class="intro">
+        <h1>Basketball Shootout</h1>
+        <p>Use Left and Right to move, ArrowUp under the basket to dunk, or drag backward from the ball to shoot. Shots behind the arc are 3-pointers.</p>
+        <p><a class="anchor-link" href="blank.html">Back to the scratch page</a> · <a class="anchor-link" href="resume/bootstrap.html">Visit my professional page</a></p>
+      </div>
+
+      <div class="game-section">
+        <canvas id="basketball-game" width="700" height="400" aria-label="Playable basketball shootout game"></canvas>
+        <p id="game-status" class="game-status">Score: 0 | Ready!</p>
+        <p id="game-timer">Time: 30 | Best: 0</p>
+        <button id="reset-game" type="button">Reset Game</button>
+        <div id="hacker-alert" class="hacker-alert" hidden aria-live="assertive">
+          <div class="skull">💀</div>
+          <div>HACKER</div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById('basketball-game');
+      const context = canvas.getContext('2d');
+      const status = document.getElementById('game-status');
+      const timerDisplay = document.getElementById('game-timer');
+      const resetButton = document.getElementById('reset-game');
+      const hackerAlert = document.getElementById('hacker-alert');
+      const keys = {};
+      const hoop = { x: 600, y: 145, width: 70 };
+      const player = { x: 90, y: 330, baseY: 330, width: 28, height: 50, speed: 4.5, vy: 0 };
+      let ball;
+      let score;
+      let shooting;
+      let scoredThisShot;
+      let aiming;
+      let jumping;
+      let shotValue = 2;
+      let aimX;
+      let aimY;
+      let timeLeft;
+      let timerId;
+      let gameActive;
+      let hackerTimeout;
+      let bestScore = Number(localStorage.getItem('basketballBestScore')) || 0;
+
+      function updateTimer() {
+        timerDisplay.textContent = `Time: ${timeLeft} | Best: ${bestScore}`;
+      }
+
+      function checkHackerScore() {
+        if (score > 10400) {
+          hackerAlert.hidden = false;
+          status.textContent = `Score: ${score} | Hacker detected!`;
+          clearTimeout(hackerTimeout);
+          hackerTimeout = setTimeout(() => {
+            hackerAlert.hidden = true;
+          }, 4000);
+        }
+      }
+
+      function startTimer() {
+        clearInterval(timerId);
+        timeLeft = 30;
+        gameActive = true;
+        updateTimer();
+        timerId = setInterval(() => {
+          timeLeft -= 1;
+          updateTimer();
+          if (timeLeft <= 0) {
+            clearInterval(timerId);
+            gameActive = false;
+            shooting = false;
+            if (score > bestScore) {
+              bestScore = score;
+              localStorage.setItem('basketballBestScore', bestScore);
+            }
+            updateTimer();
+            status.textContent = `Time's up! Final score: ${score}`;
+          }
+        }, 1000);
+      }
+
+      function resetBall() {
+        ball = { x: player.x + player.width, y: player.y - 8, radius: 10, vx: 0, vy: 0 };
+        shooting = false;
+        scoredThisShot = false;
+        aiming = false;
+        jumping = false;
+        player.y = player.baseY;
+        player.vy = 0;
+        aimX = ball.x;
+        aimY = ball.y;
+      }
+
+      function resetGame() {
+        score = 0;
+        player.x = 90;
+        resetBall();
+        clearTimeout(hackerTimeout);
+        hackerAlert.hidden = true;
+        status.textContent = 'Score: 0 | Ready!';
+        startTimer();
+      }
+
+      function shoot(velocityX, velocityY) {
+        if (shooting || !gameActive) return;
+        shooting = true;
+        ball.x = player.x + player.width;
+        ball.y = player.y - 8;
+        ball.vx = velocityX ?? (hoop.x - ball.x) / 65;
+        ball.vy = velocityY ?? -9.5;
+        shotValue = player.x < 360 ? 3 : 2;
+        status.textContent = `Score: ${score} | Shot in the air!`;
+      }
+
+      function tryDunk() {
+        const playerCenter = player.x + player.width / 2;
+        const underBasket = Math.abs(playerCenter - hoop.x) < 32;
+        if (!gameActive || shooting || jumping || !underBasket) return;
+        jumping = true;
+        player.vy = -12;
+        score += 2;
+        status.textContent = `Score: ${score} | Dunk!`;
+        checkHackerScore();
+      }
+
+      function canvasPoint(event) {
+        const bounds = canvas.getBoundingClientRect();
+        return {
+          x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+          y: (event.clientY - bounds.top) * canvas.height / bounds.height
+        };
+      }
+
+      function update() {
+        if (!gameActive) return;
+        if (keys.ArrowLeft) player.x = Math.max(20, player.x - player.speed);
+        if (keys.ArrowRight) player.x = Math.min(canvas.width + 20, player.x + player.speed);
+
+        if (jumping) {
+          player.y += player.vy;
+          player.vy += 0.6;
+          if (player.y >= player.baseY) {
+            player.y = player.baseY;
+            player.vy = 0;
+            jumping = false;
+          }
+        }
+
+        if (shooting) {
+          const previousX = ball.x;
+          ball.x += ball.vx;
+          ball.y += ball.vy;
+          ball.vy += 0.22;
+
+          if (ball.vx > 0 && ball.x + ball.radius >= 620 && ball.x - ball.radius < 620 && ball.y >= 72 && ball.y <= 150) {
+            ball.x = 620 - ball.radius;
+            ball.vx *= -0.65;
+            status.textContent = `Score: ${score} | Bank shot!`;
+          }
+
+          const rimLeft = hoop.x - hoop.width / 2;
+          const rimRight = hoop.x + hoop.width / 2;
+          if (Math.abs(ball.y - hoop.y) < 20 && ball.x > rimLeft - 12 && ball.x - ball.radius <= rimLeft && ball.vx < 0) {
+            ball.x = rimLeft + ball.radius;
+            ball.vx = Math.abs(ball.vx) * 0.75;
+            status.textContent = `Score: ${score} | Rim deflection!`;
+          } else if (Math.abs(ball.y - hoop.y) < 20 && ball.x < rimLeft + 12 && ball.x + ball.radius >= rimLeft && ball.vx > 0) {
+            ball.x = rimLeft - ball.radius;
+            ball.vx = -Math.abs(ball.vx) * 0.75;
+            status.textContent = `Score: ${score} | Rim deflection!`;
+          } else if (Math.abs(ball.y - hoop.y) < 20 && ball.x < rimRight + 12 && ball.x + ball.radius >= rimRight && ball.vx > 0) {
+            ball.x = rimRight - ball.radius;
+            ball.vx = -Math.abs(ball.vx) * 0.75;
+            status.textContent = `Score: ${score} | Rim deflection!`;
+          } else if (Math.abs(ball.y - hoop.y) < 20 && ball.x > rimRight - 12 && ball.x - ball.radius <= rimRight && ball.vx < 0) {
+            ball.x = rimRight + ball.radius;
+            ball.vx = Math.abs(ball.vx) * 0.75;
+            status.textContent = `Score: ${score} | Rim deflection!`;
+          }
+
+          const crossedHoop = (previousX < hoop.x && ball.x >= hoop.x) || (previousX > hoop.x && ball.x <= hoop.x);
+          if (!scoredThisShot && crossedHoop && Math.abs(ball.y - hoop.y) < 18) {
+            score += shotValue;
+            scoredThisShot = true;
+            status.textContent = shotValue === 3 ? `Score: ${score} | 3-pointer!` : `Score: ${score} | Nice shot!`;
+            checkHackerScore();
+          }
+
+          if (ball.y > canvas.height + 20 || ball.x > canvas.width + 20 || ball.x < -20) {
+            const result = scoredThisShot ? `Score: ${score} | Nice shot!` : `Score: ${score} | Missed shot!`;
+            resetBall();
+            status.textContent = result;
+          }
+        } else {
+          ball.x = player.x + player.width;
+          if (!aiming) {
+            aimX = ball.x;
+            aimY = ball.y;
+          }
+        }
+      }
+
+      function draw() {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = '#c98b52';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = '#d9a066';
+        context.fillRect(0, 270, canvas.width, 130);
+        context.strokeStyle = '#ffffff';
+        context.lineWidth = 4;
+        context.beginPath();
+        context.moveTo(360, 340);
+        context.lineTo(360, 400);
+        context.stroke();
+
+        context.fillStyle = '#5b6770';
+        context.fillRect(665, 70, 8, 230);
+        context.fillStyle = '#f8fbfd';
+        context.fillRect(620, 72, 52, 78);
+        context.strokeStyle = '#123b5d';
+        context.lineWidth = 3;
+        context.strokeRect(620, 72, 52, 78);
+        context.strokeStyle = '#e85d04';
+        context.lineWidth = 5;
+        context.beginPath();
+        context.ellipse(hoop.x, hoop.y, hoop.width / 2, 8, 0, 0, Math.PI * 2);
+        context.stroke();
+        context.strokeStyle = '#ffffff';
+        context.lineWidth = 2;
+        for (let netX = hoop.x - 30; netX <= hoop.x + 30; netX += 15) {
+          context.beginPath();
+          context.moveTo(netX, hoop.y + 6);
+          context.lineTo(hoop.x + (netX - hoop.x) * 0.55, hoop.y + 42);
+          context.stroke();
+        }
+        context.beginPath();
+        context.moveTo(hoop.x - 24, hoop.y + 28);
+        context.lineTo(hoop.x + 24, hoop.y + 28);
+        context.stroke();
+
+        context.fillStyle = '#123b5d';
+        context.fillRect(player.x, player.y, player.width, player.height);
+        context.beginPath();
+        context.arc(player.x + player.width / 2, player.y - 10, 14, 0, Math.PI * 2);
+        context.fill();
+
+        context.fillStyle = '#e85d04';
+        context.beginPath();
+        context.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = '#7f2d00';
+        context.stroke();
+
+        if (aiming) {
+          context.save();
+          context.setLineDash([8, 6]);
+          context.strokeStyle = '#123b5d';
+          context.lineWidth = 3;
+          context.beginPath();
+          context.moveTo(ball.x, ball.y);
+          context.lineTo(aimX, aimY);
+          context.stroke();
+          context.restore();
+        }
+      }
+
+      function gameLoop() {
+        update();
+        draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      window.addEventListener('keydown', (event) => {
+        keys[event.key] = true;
+        if (event.code === 'Space') {
+          event.preventDefault();
+          shoot();
+        }
+        if (event.key === 'ArrowUp' && !event.repeat) {
+          event.preventDefault();
+          tryDunk();
+        }
+      });
+      window.addEventListener('keyup', (event) => {
+        keys[event.key] = false;
+      });
+      canvas.addEventListener('pointerdown', (event) => {
+        if (shooting || !gameActive) return;
+        aiming = true;
+        const point = canvasPoint(event);
+        aimX = point.x;
+        aimY = point.y;
+        canvas.setPointerCapture(event.pointerId);
+      });
+      canvas.addEventListener('pointermove', (event) => {
+        if (!aiming) return;
+        const point = canvasPoint(event);
+        aimX = point.x;
+        aimY = point.y;
+      });
+      canvas.addEventListener('pointerup', (event) => {
+        if (!aiming) return;
+        const point = canvasPoint(event);
+        aimX = point.x;
+        aimY = point.y;
+        const velocityX = Math.max(-12, Math.min(12, (ball.x - aimX) * 0.11));
+        const velocityY = Math.max(-12, Math.min(6, (ball.y - aimY) * 0.12));
+        aiming = false;
+        shoot(velocityX, velocityY);
+      });
+      resetButton.addEventListener('click', resetGame);
+      resetGame();
+      gameLoop();
+    </script>
+  </body>
+</html>

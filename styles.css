@@ -1,0 +1,151 @@
+body {
+  margin: 0;
+  background-color: #eef4f8;
+  color: #17212b;
+  font-family: Arial, sans-serif;
+  line-height: 1.5;
+}
+
+.page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.intro {
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+h1,
+h2 {
+  color: #123b5d;
+  font-family: Georgia, serif;
+}
+
+h1 {
+  margin-bottom: 0.25rem;
+}
+
+.anchor-link {
+  color: #176b87;
+  font-weight: bold;
+}
+
+.player-list,
+.video-section,
+.tableau-section {
+  background-color: #ffffff;
+  border: 1px solid #d4e1e8;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(23, 33, 43, 0.08);
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.player-list ol {
+  margin: 0;
+  padding-left: 1.5rem;
+}
+
+.player-list li {
+  margin-bottom: 1rem;
+}
+
+.player-list img {
+  border-radius: 8px;
+  height: 150px;
+  margin-top: 0.35rem;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.player-list ul {
+  color: #405766;
+  margin-top: 0.35rem;
+}
+
+.education-item {
+  margin-bottom: 1rem;
+}
+
+.video-section iframe {
+  border: 0;
+  border-radius: 8px;
+  display: block;
+  height: 315px;
+  max-width: 100%;
+  width: 560px;
+}
+
+.tableau-section iframe {
+  border: 0;
+  height: 700px;
+  max-width: 100%;
+  width: 100%;
+}
+
+.game-section {
+  background-color: #ffffff;
+  border: 1px solid #d4e1e8;
+  border-radius: 10px;
+  box-shadow: 0 3px 10px rgba(23, 33, 43, 0.08);
+  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.5rem;
+}
+
+#basketball-game {
+  background-color: #c98b52;
+  border: 3px solid #123b5d;
+  border-radius: 8px;
+  cursor: crosshair;
+  display: block;
+  max-width: 100%;
+  touch-action: none;
+}
+
+.game-status {
+  color: #123b5d;
+  font-weight: bold;
+}
+
+#reset-game {
+  background-color: #176b87;
+  border: 0;
+  border-radius: 5px;
+  color: #ffffff;
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+  padding: 0.6rem 1rem;
+}
+
+.hacker-alert {
+  align-items: center;
+  background-color: #111111;
+  border: 0;
+  border-radius: 0;
+  color: #d90429;
+  display: flex;
+  flex-direction: column;
+  font-family: Arial, sans-serif;
+  font-size: 3rem;
+  font-weight: 900;
+  inset: 0;
+  justify-content: center;
+  margin: 0;
+  padding: 1rem;
+  position: fixed;
+  text-align: center;
+  text-shadow: 3px 3px 0 #000000;
+  width: 100%;
+  z-index: 1000;
+}
+
+.hacker-alert[hidden] {
+  display: none !important;
+}
+
+.hacker-alert .skull {
+  font-size: 10rem;
+  line-height: 1;
+}
